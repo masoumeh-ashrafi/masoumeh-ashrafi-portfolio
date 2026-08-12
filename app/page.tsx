@@ -7,7 +7,7 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Frontend Engineer for Fast, Accessible Web Interfaces',
+  title: 'Masoumeh Ashrafi | Frontend Architecture & Engineering',
   description:
     'Masoumeh Ashrafi is a frontend engineer building fast, accessible, SEO-ready web interfaces with React, Next.js, TypeScript, and scalable UI architecture.',
   alternates: {
