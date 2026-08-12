@@ -9,7 +9,7 @@ import type { Metadata } from 'next'
 export const metadata: Metadata = {
   title: 'Masoumeh Ashrafi | Frontend Architecture & Engineering',
   description:
-    'Masoumeh Ashrafi is a frontend engineer building fast, accessible, SEO-ready web interfaces with React, Next.js, TypeScript, and scalable UI architecture.',
+    'Masoumeh Ashrafi is an architecture-minded frontend engineer specializing in Next.js, TypeScript, web performance, technical SEO, accessibility, and RTL/i18n.',
   alternates: {
     canonical: '/',
   },
