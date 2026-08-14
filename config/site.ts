@@ -18,6 +18,7 @@ export const siteConfig = {
     { label: 'Case Studies', href: '/case-studies' },
     { label: 'Projects', href: '/projects' },
     { label: 'About', href: '/about' },
+    {label: 'Blog',href: '/blog',},
   ],
 
   metadata: {
