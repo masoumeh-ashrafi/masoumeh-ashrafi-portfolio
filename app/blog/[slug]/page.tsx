@@ -74,12 +74,17 @@ function getPost(slug: string): Post | undefined {
     author: frontmatter.author,
     lang: frontmatter.lang,
     tags: frontmatter.tags,
-    keywords: 'keywords' in frontmatter ? frontmatter.keywords : undefined,
-    canonical: frontmatter.canonical,
-    coverImage:
-      'coverImage' in frontmatter
-        ? frontmatter.coverImage
-        : undefined,
+keywords:
+  'keywords' in frontmatter
+    ? (frontmatter.keywords as string[])
+    : undefined,
+
+canonical: frontmatter.canonical,
+
+coverImage:
+  'coverImage' in frontmatter
+    ? (frontmatter.coverImage as string)
+    : undefined,
   }
 }
 

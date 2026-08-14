@@ -1,23 +1,27 @@
-import type { ComponentType } from 'react'
+import type { ReactNode } from 'react'
 import getMDXDefaults from './mdx/MDXDefaults'
-import { useMDXComponent } from 'next-contentlayer/hooks'
 
-type MDXComponents = Record<string, ComponentType<any>>
+type MDXComponents = Record<string, unknown>
 
 type Props = {
-  code: string
+  children: ReactNode
   components?: MDXComponents
   className?: string
 }
 
-export function MDXComponent({ code, components, className }: Props) {
-  const Component = useMDXComponent(code)
+export function MDXComponent({
+  children,
+  components,
+  className,
+}: Props) {
   const defaults = getMDXDefaults()
-  const merged = { ...defaults, ...(components || {}) }
+
+  void defaults
+  void components
 
   return (
     <div className={className}>
-      <Component components={merged} />
+      {children}
     </div>
   )
 }

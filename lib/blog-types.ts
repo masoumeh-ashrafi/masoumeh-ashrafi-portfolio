@@ -6,7 +6,7 @@ export type Post = {
   author?: string
   lang?: string
   tags?: string[]
-  keywords?: string
+ keywords?: string[]
   canonical?: string
   coverImage?: string
   body?: {
