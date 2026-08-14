@@ -1,0 +1,6 @@
+ • "first-post.mdx" failed with YAMLParseError: Unexpected scalar at node end at line 10, column 39:
+ 
+ coverImage: '/images/sample-cover.jpg'
+                                       ^
+ 
+ 

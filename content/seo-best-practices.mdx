@@ -1,0 +1,1284 @@
+---
+title: "سئو در Next.js: راهنمای عملی برای App Router"
+description: 'راهنمای عملی سئو در Next.js شامل Metadata API، canonical URL، structured data، sitemap، robots.txt، rendering و performance.'
+date: '2026-08-12'
+url: 'seo-best-practices'
+author: 'Masoumeh Ashrafi'
+lang: "fa"
+tags:
+  - Next.js
+  - Technical SEO
+  - Web Performance
+  - Frontend Architecture
+keywords: 'سئو Next.js, Technical SEO, Next.js SEO, App Router, Metadata API, Structured Data'
+---
+
+## مقدمه
+
+سئو در یک پروژه Next.js فقط به نوشتن عنوان و توضیحات متا محدود نمی‌شود.  
+برای اینکه یک صفحه بتواند به‌درستی توسط موتورهای جست‌وجو کشف، پردازش و ایندکس شود، باید معماری محتوا، rendering strategy، metadata، structured data و performance در کنار هم طراحی شوند.
+
+در این مقاله بررسی می‌کنیم چگونه یک پروژه مدرن مبتنی بر **Next.js App Router** را از نظر Technical SEO بهینه کنیم.
+
+موضوعات اصلی این راهنما عبارت‌اند از:
+
+- طراحی صحیح Metadata برای هر صفحه
+- استفاده از canonical URL
+- ساخت `sitemap.xml` و `robots.txt`
+- اضافه کردن Structured Data با JSON-LD
+- انتخاب rendering strategy مناسب
+- بهینه‌سازی Core Web Vitals
+- طراحی internal linking مناسب
+
+## بخش ۱ — Metadata API در Next.js App Router
+
+## ۱. مدیریت Metadata در Next.js App Router
+
+در پروژه‌های مدرن Next.js که از **App Router** استفاده می‌کنند، برای مدیریت اطلاعاتی مانند `title`، `description`، canonical URL و Open Graph نیازی به استفاده از `next/head` نداریم.
+
+Next.js برای این کار **Metadata API** را در اختیار ما قرار می‌دهد.
+
+برای صفحات ثابت می‌توان از `metadata` استفاده کرد:
+
+```tsx
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: 'Next.js SEO Guide | Masoumeh Ashrafi',
+  description:
+    'A practical guide to technical SEO in modern Next.js applications.',
+  alternates: {
+    canonical: 'https://www.example.com/blog/nextjs-seo',
+  },
+}
+```
+
+در این مثال سه سیگنال مهم برای موتور جست‌وجو تعریف شده است:
+
+- `title`: موضوع اصلی صفحه را مشخص می‌کند.
+- `description`: خلاصه‌ای از محتوای صفحه ارائه می‌دهد.
+- `canonical`: URL اصلی و ترجیحی محتوا را مشخص می‌کند.
+
+### چه زمانی از `generateMetadata` استفاده کنیم؟
+
+اگر Metadata براساس داده‌های هر صفحه تغییر می‌کند، بهتر است به‌جای یک object ثابت از `generateMetadata` استفاده کنیم.
+
+برای مثال، در یک بلاگ هر مقاله عنوان، توضیحات و canonical URL متفاوتی دارد:
+
+```tsx
+import type { Metadata } from 'next'
+
+type Props = {
+  params: Promise<{ slug: string }>
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params
+
+  const post = await getPost(slug)
+
+  return {
+    title: `${post.title} | Masoumeh Ashrafi`,
+    description: post.description,
+    alternates: {
+      canonical: `https://www.example.com/blog/${slug}`,
+    },
+  }
+}
+```
+
+این روش باعث می‌شود هر مقاله Metadata مستقل خودش را داشته باشد، بدون اینکه مجبور باشیم `<title>` یا `<meta>`ها را به‌صورت دستی داخل JSX مدیریت کنیم.
+
+### `metadata` یا `generateMetadata`؟
+
+قاعده ساده‌ای که می‌توان استفاده کرد:
+
+**اگر اطلاعات صفحه ثابت است:**
+
+```tsx
+export const metadata = {}
+```
+
+**اگر اطلاعات صفحه وابسته به محتوا یا route است:**
+
+```tsx
+export async function generateMetadata() {}
+```
+
+برای مثال، صفحه اصلی، About و Contact معمولاً می‌توانند Metadata ثابت داشته باشند؛ اما صفحات مقاله، محصول، پروژه یا Case Study معمولاً به Metadata پویا نیاز دارند.
+
+### نکته مهم برای Technical SEO
+
+Metadata را نباید صرفاً مجموعه‌ای از keywordها در نظر گرفت.
+
+عنوان و توضیحات هر صفحه باید دقیقاً منعکس‌کننده محتوای همان صفحه باشند. در یک معماری SEO سالم، هر URL باید هدف مشخصی داشته باشد و Metadata آن نیز همان هدف را تقویت کند.
+
+بنابراین به‌جای عنوان‌های عمومی مانند:
+
+```text
+Blog Post
+```
+
+بهتر است عنوانی توصیفی داشته باشیم:
+
+```text
+Next.js SEO: A Practical Technical SEO Guide | Masoumeh Ashrafi
+```
+
+این رویکرد هم برای کاربر واضح‌تر است و هم ساختار محتوای سایت را منسجم‌تر می‌کند.
+
+## بخش ۲ — Canonical URL و جلوگیری از Duplicate Content
+
+## ۲. Canonical URL چیست و چرا اهمیت دارد؟
+
+گاهی یک محتوای واحد از چند URL مختلف در دسترس است. برای مثال ممکن است یک صفحه با این آدرس‌ها قابل مشاهده باشد:
+
+```text
+https://example.com/blog/nextjs-seo
+https://www.example.com/blog/nextjs-seo
+https://example.com/blog/nextjs-seo?utm_source=linkedin
+```
+
+اگر موتور جست‌وجو چند نسخه بسیار مشابه از یک محتوا پیدا کند، باید تشخیص دهد کدام URL نسخه اصلی است.
+
+Canonical URL به ما کمک می‌کند نسخه ترجیحی یک صفحه را مشخص کنیم.
+
+در Next.js App Router می‌توان canonical را با Metadata API تعریف کرد:
+
+```tsx
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: 'https://www.example.com/blog/nextjs-seo',
+  },
+}
+```
+
+Next.js این مقدار را به شکل یک `link` در `<head>` صفحه تولید می‌کند:
+
+```html
+<link rel="canonical" href="https://www.example.com/blog/nextjs-seo" />
+```
+
+### Canonical برای صفحات داینامیک بلاگ
+
+در یک بلاگ، canonical هر مقاله باید به URL اصلی همان مقاله اشاره کند.
+
+برای مثال:
+
+```tsx
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
+  const { slug } = await params
+  const post = await getPost(slug)
+
+  const url = `https://www.masoumeh-ashrafi.ir/blog/${slug}`
+
+  return {
+    title: post.title,
+    description: post.description,
+    alternates: {
+      canonical: url,
+    },
+  }
+}
+```
+
+در این حالت هر مقاله canonical مستقل خودش را دارد.
+
+### Canonical چه کاری نمی‌کند؟
+
+Canonical جایگزین redirect نیست.
+
+اگر یک URL قدیمی واقعاً باید به URL جدید منتقل شود، معمولاً redirect دائمی انتخاب مناسب‌تری است.
+
+برای مثال:
+
+```text
+/blog/old-nextjs-seo
+```
+
+اگر دیگر نباید استفاده شود و محتوای آن به:
+
+```text
+/blog/nextjs-seo
+```
+
+منتقل شده، بهتر است URL قدیمی redirect شود.
+
+اما اگر چند نسخه مشابه از یک صفحه وجود دارند و باید مشخص کنیم کدام نسخه اصلی است، canonical کاربرد دارد.
+
+### Canonical باید با سایر سیگنال‌های سایت هماهنگ باشد
+
+یکی از اشتباه‌های رایج این است که canonical یک URL را معرفی کند، اما sitemap یا internal links به URL دیگری اشاره کنند.
+
+برای مثال این وضعیت نامطلوب است:
+
+```text
+Canonical:
+https://www.example.com/blog/nextjs-seo
+
+Sitemap:
+https://example.com/blog/nextjs-seo
+```
+
+بهتر است این موارد تا حد ممکن یک URL واحد را تقویت کنند:
+
+- canonical
+- sitemap
+- internal links
+- Open Graph URL
+- redirects
+- structured data
+
+در یک معماری SEO سالم، یک صفحه باید یک URL اصلی واضح داشته باشد.
+
+### مثال واقعی در این سایت
+
+در این وب‌سایت نسخه اصلی دامنه به شکل زیر تعریف شده است:
+
+```text
+https://www.masoumeh-ashrafi.ir/
+```
+
+بنابراین canonical مقاله‌ها نیز باید با همان نسخه `www` ساخته شوند:
+
+```text
+https://www.masoumeh-ashrafi.ir/blog/seo-best-practices
+```
+
+Consistency بین canonical، sitemap و internal linking باعث می‌شود معماری URL سایت برای موتورهای جست‌وجو واضح‌تر باشد.
+
+## بخش ۳ — Sitemap و Robots.txt در Next.js
+
+## ۳. ساخت sitemap.xml در Next.js
+
+Sitemap فهرستی از URLهای مهم سایت است که به موتورهای جست‌وجو کمک می‌کند صفحات را راحت‌تر کشف کنند.
+
+در App Router می‌توان فایل زیر را ساخت:
+
+```text
+app/sitemap.ts
+```
+
+مثال ساده:
+
+```tsx
+import type { MetadataRoute } from 'next'
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  const baseUrl = 'https://www.masoumeh-ashrafi.ir'
+
+  return [
+    {
+      url: baseUrl,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 1,
+    },
+    {
+      url: `${baseUrl}/about`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    },
+    {
+      url: `${baseUrl}/blog`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly',
+      priority: 0.9,
+    },
+  ]
+}
+```
+
+Next.js این فایل را به‌صورت خودکار در این مسیر در دسترس قرار می‌دهد:
+
+```text
+https://www.masoumeh-ashrafi.ir/sitemap.xml
+```
+
+برای یک بلاگ، فقط صفحات ثابت کافی نیستند. URL مقاله‌ها نیز باید داخل sitemap قرار بگیرند.
+
+برای مثال:
+
+```tsx
+import type { MetadataRoute } from 'next'
+import { allPosts } from '@/contentlayer/generated'
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  const baseUrl = 'https://www.masoumeh-ashrafi.ir'
+
+  const posts = allPosts.map(post => ({
+    url: `${baseUrl}/blog/${post.url}`,
+    lastModified: new Date(post.date),
+    changeFrequency: 'monthly' as const,
+    priority: 0.8,
+  }))
+
+  return [
+    {
+      url: baseUrl,
+      lastModified: new Date(),
+      priority: 1,
+    },
+    {
+      url: `${baseUrl}/blog`,
+      lastModified: new Date(),
+      priority: 0.9,
+    },
+    ...posts,
+  ]
+}
+```
+
+نکته مهم این است که sitemap باید URLهای **canonical و قابل ایندکس** سایت را معرفی کند.
+
+وجود یک URL در sitemap به این معنی نیست که Google حتماً آن را ایندکس می‌کند؛ sitemap بیشتر یک سیگنال برای discovery و crawling است.
+
+---
+
+## robots.txt چه کاری انجام می‌دهد؟
+
+`robots.txt` مشخص می‌کند crawlerها اجازه دسترسی به کدام مسیرهای سایت را دارند.
+
+در Next.js می‌توان فایل زیر را ساخت:
+
+```text
+app/robots.ts
+```
+
+مثال:
+
+```tsx
+import type { MetadataRoute } from 'next'
+
+export default function robots(): MetadataRoute.Robots {
+  return {
+    rules: {
+      userAgent: '*',
+      allow: '/',
+    },
+    sitemap: 'https://www.masoumeh-ashrafi.ir/sitemap.xml',
+  }
+}
+```
+
+خروجی آن چیزی شبیه این خواهد بود:
+
+```text
+User-agent: *
+Allow: /
+
+Sitemap: https://www.masoumeh-ashrafi.ir/sitemap.xml
+```
+
+### robots.txt ابزار noindex نیست
+
+یکی از اشتباه‌های رایج این است که برای جلوگیری از نمایش یک صفحه در Google فقط آن را در `robots.txt` مسدود کنیم.
+
+`robots.txt` در اصل دسترسی crawler را کنترل می‌کند.
+
+اگر هدف این باشد که یک صفحه در نتایج Google نمایش داده نشود، باید از `noindex` مناسب استفاده کنیم.
+
+بنابراین این دو مفهوم را نباید با هم اشتباه گرفت:
+
+```text
+robots.txt → کنترل crawling
+noindex    → کنترل indexing
+```
+
+### وضعیت این سایت
+
+در سایت من، `robots.txt` اجازه crawl کل سایت را می‌دهد و sitemap اصلی نیز معرفی شده است:
+
+```text
+User-agent: *
+Allow: /
+
+Sitemap: https://www.masoumeh-ashrafi.ir/sitemap.xml
+```
+
+این ساختار برای یک وب‌سایت شخصی و بلاگ عمومی مناسب است، چون مقاله‌ها باید توسط موتورهای جست‌وجو قابل crawl باشند.
+
+### بخش ۴ — Structured Data و Article JSON-LD
+
+## ۴. Structured Data چیست؟
+
+Structured Data به موتورهای جست‌وجو کمک می‌کند معنای محتوای صفحه را بهتر درک کنند.
+
+برای یک مقاله، می‌توانیم مشخص کنیم:
+
+- عنوان مقاله چیست
+- نویسنده چه کسی است
+- مقاله چه زمانی منتشر شده
+- URL اصلی مقاله چیست
+- چه زمانی به‌روزرسانی شده
+- تصویر اصلی مقاله چیست
+
+یکی از رایج‌ترین فرمت‌ها برای این کار **JSON-LD** است.
+
+در یک صفحه مقاله می‌توانیم از Schema.org و نوع `Article` استفاده کنیم.
+
+### نمونه Article JSON-LD
+
+```tsx
+const articleJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: post.title,
+  description: post.description,
+  datePublished: post.date,
+  dateModified: post.date,
+  author: {
+    '@type': 'Person',
+    name: 'Masoumeh Ashrafi',
+    url: 'https://www.masoumeh-ashrafi.ir/about',
+  },
+  mainEntityOfPage: {
+    '@type': 'WebPage',
+    '@id': `https://www.masoumeh-ashrafi.ir/blog/${post.url}`,
+  },
+}
+```
+
+سپس می‌توانیم آن را داخل صفحه مقاله رندر کنیم:
+
+```tsx
+<script
+  type='application/ld+json'
+  dangerouslySetInnerHTML={{
+    __html: JSON.stringify(articleJsonLd).replace(/</g, '\\u003c'),
+  }}
+/>
+```
+
+### چرا `author` اهمیت دارد؟
+
+برای یک وب‌سایت شخصی، author فقط یک متن تزئینی نیست.
+
+هدف این است که موتور جست‌وجو بتواند رابطه بین این موارد را بهتر درک کند:
+
+```text
+Article
+   ↓
+Masoumeh Ashrafi
+   ↓
+Author Profile
+   ↓
+About Page
+```
+
+به همین دلیل بهتر است علاوه بر نام نویسنده، URL صفحه معرفی او نیز مشخص باشد:
+
+```json
+{
+  "@type": "Person",
+  "name": "Masoumeh Ashrafi",
+  "url": "https://www.masoumeh-ashrafi.ir/about"
+}
+```
+
+این موضوع مخصوصاً برای personal branding اهمیت دارد، چون مقالات مختلف باید به یک نویسنده مشخص و قابل‌شناسایی متصل شوند.
+
+### تاریخ انتشار باید با صفحه هماهنگ باشد
+
+اگر در structured data بنویسیم:
+
+```json
+"datePublished": "2026-08-12"
+```
+
+بهتر است همان تاریخ به‌صورت قابل مشاهده نیز روی صفحه مقاله وجود داشته باشد.
+
+برای مثال:
+
+```tsx
+<time dateTime={post.date}>August 12, 2026</time>
+```
+
+Structured Data نباید اطلاعاتی متفاوت از چیزی که کاربر روی صفحه می‌بیند ارائه کند.
+
+### dateModified
+
+اگر مقاله بعداً به‌طور واقعی و معنادار به‌روزرسانی شود، بهتر است تاریخ به‌روزرسانی را نیز نگه داریم:
+
+```json
+{
+  "datePublished": "2026-08-12",
+  "dateModified": "2026-09-01"
+}
+```
+
+اما نباید فقط برای تازه نشان دادن مقاله، `dateModified` را بدون تغییر واقعی محتوا به‌روزرسانی کنیم.
+
+### Structured Data جای محتوای خوب را نمی‌گیرد
+
+اضافه کردن JSON-LD به یک مقاله ضعیف باعث نمی‌شود آن مقاله خودکار رتبه بالایی بگیرد.
+
+Structured Data بیشتر کمک می‌کند موتور جست‌وجو **ساختار و entityهای محتوا** را بهتر بفهمد.
+
+بنابراین اولویت همچنان این است:
+
+```text
+محتوای مفید
+↓
+ساختار درست
+↓
+Metadata
+↓
+Structured Data
+```
+
+نه برعکس.
+
+## بخش ۵ — Rendering Strategy و تأثیر آن بر SEO
+
+## ۵. Rendering Strategy فقط یک تصمیم Performance نیست
+
+در Next.js، نحوه رندر شدن یک صفحه می‌تواند روی Performance، تجربه کاربر و نحوه در دسترس قرار گرفتن محتوا تأثیر بگذارد.
+
+برای SEO مهم است که محتوای اصلی صفحه، عنوان‌ها، لینک‌ها و اطلاعات ضروری به‌شکل قابل اعتماد در دسترس crawlerها باشند.
+
+در App Router بهتر است به‌جای انتخاب یک روش واحد برای کل سایت، برای هر route تصمیم بگیریم چه نوع rendering مناسب‌تر است.
+
+### Server Components
+
+در App Router، کامپوننت‌ها به‌صورت پیش‌فرض Server Component هستند.
+
+این یعنی می‌توانیم بخش زیادی از محتوا را روی سرور تولید کنیم بدون اینکه JavaScript مربوط به همان کامپوننت را به مرورگر ارسال کنیم.
+
+برای مثال، محتوای اصلی یک مقاله بلاگ معمولاً نیازی به state یا browser API ندارد و می‌تواند روی سرور رندر شود.
+
+```tsx
+export default async function ArticlePage() {
+  const article = await getArticle()
+
+  return (
+    <article>
+      <h1>{article.title}</h1>
+      <p>{article.description}</p>
+      <div>{article.content}</div>
+    </article>
+  )
+}
+```
+
+این مدل برای صفحاتی مانند مقاله، Case Study و About معمولاً انتخاب مناسبی است، چون بخش اصلی محتوا interactive نیست.
+
+---
+
+### Static Rendering
+
+اگر محتوای یک صفحه برای همه کاربران یکسان است و در زمان build یا revalidation قابل تولید است، Static Rendering می‌تواند انتخاب بسیار مناسبی باشد.
+
+برای مثال:
+
+```text
+/blog/nextjs-seo
+/about
+/case-studies/project-name
+```
+
+مقاله‌ای که بعد از انتشار تغییر مداوم ندارد، معمولاً نیازی ندارد برای هر request از ابتدا رندر شود.
+
+مزیت اصلی این رویکرد این است که خروجی آماده می‌تواند سریع تحویل داده شود و هزینه پردازش سمت سرور نیز کاهش پیدا می‌کند.
+
+---
+
+### Dynamic Rendering
+
+بعضی صفحات واقعاً به اطلاعاتی نیاز دارند که فقط هنگام request مشخص می‌شوند.
+
+برای مثال:
+
+- dashboard شخصی کاربر
+- محتوای وابسته به authentication
+- داده وابسته به cookie
+- اطلاعاتی که برای هر کاربر متفاوت است
+
+در چنین شرایطی Dynamic Rendering منطقی است.
+
+اما استفاده از Dynamic Rendering برای صفحه‌ای که کاملاً ثابت است، فقط به این دلیل که «SSR برای SEO بهتر است»، تصمیم معماری دقیقی نیست.
+
+SEO باید یکی از constraints تصمیم باشد، نه تنها عامل تصمیم‌گیری.
+
+---
+
+### Client Components را فقط جایی استفاده کنیم که لازم هستند
+
+برای interactionهایی مانند:
+
+- باز و بسته شدن menu
+- form state
+- modal
+- tabs
+- browser APIs
+
+استفاده از Client Component منطقی است.
+
+اما تبدیل کل صفحه مقاله به Client Component معمولاً ضرورتی ندارد.
+
+بهتر است مرز Client Component تا حد امکان محدود باشد.
+
+برای مثال:
+
+```tsx
+<Article>
+  <ArticleContent />
+
+  <ShareButton />
+</Article>
+```
+
+در این ساختار ممکن است محتوای مقاله Server Component باقی بماند و فقط `ShareButton` به‌دلیل interaction یک Client Component باشد.
+
+این همان نوع تصمیمی است که من آن را **Component Boundary Design** می‌دانم: هر بخش فقط مسئولیتی را دریافت کند که واقعاً به آن نیاز دارد.
+
+---
+
+### آیا Google می‌تواند JavaScript را اجرا کند؟
+
+بله، Google می‌تواند JavaScript صفحات را render کند.
+
+اما این به معنی آن نیست که باید تمام محتوای مهم سایت را بدون دلیل به client-side rendering منتقل کنیم.
+
+اگر title، متن اصلی مقاله، navigation یا internal links فقط بعد از اجرای حجم زیادی JavaScript ظاهر شوند، معماری صفحه پیچیده‌تر و وابسته‌تر می‌شود.
+
+بنابراین برای محتوای اصلی و قابل ایندکس، server rendering یا pre-rendering معمولاً معماری ساده‌تر و قابل اتکاتری ایجاد می‌کند.
+
+---
+
+### تصمیم مناسب برای یک بلاگ فنی
+
+برای بلاگی مانند این وب‌سایت، معماری مطلوب می‌تواند چیزی شبیه این باشد:
+
+```text
+Article content
+→ Server-rendered / pre-rendered
+
+Metadata
+→ Server-generated
+
+Structured Data
+→ Included in rendered HTML
+
+Interactive widgets
+→ Small Client Components
+
+Analytics
+→ Loaded separately and intentionally
+```
+
+این ساختار اجازه می‌دهد بخش اصلی محتوا مستقل از JavaScript سمت کاربر باقی بماند و فقط بخش‌هایی که واقعاً interaction نیاز دارند hydrate شوند.
+
+### اصل معماری
+
+قاعده‌ای که در پروژه‌های Frontend دنبال می‌کنم این است:
+
+**Server-first, client only when interaction requires it.**
+
+این یک قانون مطلق نیست، اما نقطه شروع خوبی برای تصمیم‌گیری درباره rendering، performance و maintainability است.
+
+## بخش ۶ — Core Web Vitals و Performance برای SEO
+
+## ۶. Performance بخشی از معماری SEO است
+
+Performance فقط مسئله سرعت ظاهری سایت نیست.
+
+در یک وب‌سایت واقعی، سرعت بارگذاری، responsiveness و ثبات layout مستقیماً روی تجربه کاربر اثر می‌گذارند. برای اندازه‌گیری این تجربه، سه معیار اصلی Core Web Vitals عبارت‌اند از:
+
+```text
+LCP  → Loading Performance
+INP  → Interaction Responsiveness
+CLS  → Visual Stability
+```
+
+مقادیر هدف مناسب:
+
+```text
+LCP ≤ 2.5s
+INP ≤ 200ms
+CLS ≤ 0.1
+```
+
+این اعداد بهتر است براساس داده کاربران واقعی و در صدک ۷۵ بررسی شوند.
+
+---
+
+### LCP — Largest Contentful Paint
+
+LCP زمانی را اندازه می‌گیرد که بزرگ‌ترین بخش محتوای قابل مشاهده صفحه رندر شود.
+
+در یک صفحه بلاگ، LCP ممکن است یکی از این موارد باشد:
+
+- عنوان اصلی مقاله
+- تصویر Hero
+- تصویر Cover
+- یک block بزرگ متنی
+
+یکی از دلایل رایج LCP ضعیف این است که تصویر اصلی صفحه دیر کشف یا دیر دانلود شود.
+
+در Next.js می‌توان برای تصاویر مهم از `next/image` استفاده کرد:
+
+```tsx
+import Image from 'next/image'
+
+<Image
+  src='/images/nextjs-seo.jpg'
+  alt='Technical SEO architecture in Next.js'
+  width={1200}
+  height={630}
+/>
+  src='/images/nextjs-seo.jpg'
+  alt='Technical SEO architecture in Next.js'
+  width={1200}
+  height={630}
+/>
+```
+
+مشخص بودن ابعاد تصویر همچنین به مرورگر کمک می‌کند فضای لازم را قبل از لود تصویر رزرو کند.
+
+---
+
+### INP — Interaction to Next Paint
+
+INP responsiveness صفحه در برابر interactionهای کاربر را اندازه می‌گیرد.
+
+برای مثال:
+
+- کلیک روی menu
+- باز کردن modal
+- انتخاب tab
+- interaction با form
+
+یکی از عوامل مهم در INP ضعیف می‌تواند JavaScript زیاد یا اجرای طولانی taskها روی main thread باشد.
+
+به همین دلیل بهتر است Client Components فقط در بخش‌هایی استفاده شوند که واقعاً interaction نیاز دارند.
+
+همچنین کتابخانه‌ها یا componentهای سنگین را می‌توان در صورت مناسب بودن lazy-load کرد.
+
+در Next.js می‌توان بعضی Client Components را به‌صورت dynamic import بارگذاری کرد:
+
+```tsx
+import dynamic from 'next/dynamic'
+
+const Comments = dynamic(() => import('./Comments'))
+```
+
+هدف این است که JavaScript غیرضروری وارد مسیر اولیه rendering نشود.
+
+---
+
+### CLS — Cumulative Layout Shift
+
+CLS میزان جابه‌جایی ناگهانی عناصر صفحه را اندازه می‌گیرد.
+
+برای مثال اگر تصویر مقاله بدون ابعاد مشخص بارگذاری شود، ممکن است پس از دانلود تصویر، متن صفحه به پایین جابه‌جا شود.
+
+این نوع تغییر layout تجربه کاربری ضعیفی ایجاد می‌کند.
+
+برای کاهش CLS:
+
+- ابعاد تصاویر را مشخص کنید
+- فضای componentهای async را از قبل رزرو کنید
+- font loading را مدیریت کنید
+- از insert شدن ناگهانی محتوای بالای viewport جلوگیری کنید
+
+---
+
+## Images در Next.js
+
+تصاویر معمولاً بخش قابل توجهی از حجم صفحات را تشکیل می‌دهند.
+
+استفاده از `next/image` می‌تواند مدیریت مواردی مانند:
+
+- responsive sizing
+- image optimization
+- جلوگیری از layout shift
+- تحویل فرمت‌های مناسب
+
+را ساده‌تر کند.
+
+اما استفاده از `Image` به‌تنهایی کافی نیست.
+
+برای هر تصویر باید مشخص باشد:
+
+```text
+آیا واقعاً لازم است؟
+اندازه واقعی آن چقدر است؟
+آیا بالای fold قرار دارد؟
+آیا alt مناسب دارد؟
+```
+
+Performance optimization با انتخاب درست asset شروع می‌شود، نه فقط component مناسب.
+
+---
+
+## Font Performance
+
+Fontها نیز می‌توانند روی performance و visual stability اثر بگذارند.
+
+در Next.js می‌توان از `next/font` استفاده کرد تا fontها همراه با application مدیریت و self-host شوند.
+
+برای مثال:
+
+```tsx
+import { Inter } from 'next/font/google'
+
+const inter = Inter({
+  subsets: ['latin'],
+})
+```
+
+مزیت این روش کاهش وابستگی runtime به سرویس خارجی font و کنترل بهتر loading است.
+
+در سایت‌های فارسی و RTL باید علاوه بر وزن فایل، پشتیبانی مناسب از glyphهای فارسی نیز بررسی شود.
+
+---
+
+## Third-party JavaScript
+
+یکی از رایج‌ترین منابع افت Performance، scriptهای third-party هستند:
+
+```text
+Analytics
+Social widgets
+Chat widgets
+Advertising
+Embedded feeds
+Tracking scripts
+```
+
+هر script خارجی باید یک دلیل مشخص برای حضور در صفحه داشته باشد.
+
+قاعده‌ای که در معماری frontend استفاده می‌کنم:
+
+**Third-party JavaScript باید budget داشته باشد، نه اجازه نامحدود.**
+
+برای مثال، نمایش feed کامل Instagram بالای صفحه ممکن است هزینه performance زیادی ایجاد کند، در حالی که همان هدف می‌تواند با یک لینک ساده یا چند تصویر static برآورده شود.
+
+---
+
+## Field Data و Lab Data
+
+برای بررسی Performance باید تفاوت این دو را در نظر گرفت:
+
+```text
+Lab Data
+→ اجرای کنترل‌شده برای debugging
+
+Field Data
+→ تجربه کاربران واقعی
+```
+
+ابزارهایی مانند Lighthouse برای پیدا کردن مشکلات بسیار مفیدند، اما وضعیت واقعی Core Web Vitals باید تا حد امکان با داده کاربران واقعی بررسی شود.
+
+برای همین Search Console و ابزارهای Real User Monitoring می‌توانند تصویر دقیق‌تری از وضعیت کاربران واقعی ارائه دهند.
+
+---
+
+## Performance Budget
+
+به‌جای اینکه بعد از کند شدن سایت به فکر Optimization بیفتیم، بهتر است از ابتدا budget داشته باشیم.
+
+برای مثال:
+
+```text
+LCP ≤ 2.5s
+INP ≤ 200ms
+CLS ≤ 0.1
+
+Client JavaScript
+→ فقط در صورت نیاز
+
+Third-party scripts
+→ با justification مشخص
+
+Images
+→ responsive و optimized
+```
+
+Performance در یک پروژه حرفه‌ای یک مرحله پایانی نیست.
+
+**Performance یک architectural constraint است.**
+
+## بخش ۷ — Internal Linking و معماری محتوا برای SEO
+
+## ۷. Internal Linking فقط برای Navigation نیست
+
+Internal Link به لینکی گفته می‌شود که از یک صفحه سایت به صفحه دیگری در همان دامنه اشاره می‌کند.
+
+مثلاً:
+
+```text
+/blog/nextjs-seo
+→
+/case-studies/razy
+```
+
+یا:
+
+```text
+/blog/nextjs-seo
+→
+/about
+```
+
+این لینک‌ها فقط برای جابه‌جایی کاربر نیستند. آن‌ها به موتور جست‌وجو کمک می‌کنند ساختار سایت، ارتباط موضوعی صفحات و اهمیت نسبی محتوا را بهتر درک کند.
+
+---
+
+## Anchor Text باید توصیفی باشد
+
+یکی از اشتباه‌های رایج استفاده از لینک‌هایی مانند:
+
+```text
+Click here
+Read more
+Learn more
+```
+
+است.
+
+این متن‌ها اطلاعات کمی درباره مقصد لینک می‌دهند.
+
+بهتر است anchor text دقیق‌تر باشد:
+
+```md
+[راهنمای Frontend Architecture در Next.js](/blog/frontend-architecture-nextjs)
+```
+
+یا:
+
+```md
+[Case Study معماری پروژه Razy](/case-studies/razy)
+```
+
+Anchor Text خوب باید قبل از کلیک، موضوع صفحه مقصد را تا حدی مشخص کند.
+
+---
+
+## Topic Cluster چیست؟
+
+برای ساخت authority بهتر است مقاله‌ها به‌صورت تصادفی منتشر نشوند.
+
+می‌توان محتوا را در چند Topic Cluster سازمان‌دهی کرد.
+
+برای مثال:
+
+```text
+Frontend Architecture
+├── Server vs Client Components
+├── Component Boundaries
+├── Rendering Strategies
+└── Clean Frontend Architecture
+```
+
+یا:
+
+```text
+Technical SEO
+├── Next.js SEO
+├── Metadata API
+├── Canonical URLs
+├── Structured Data
+├── Sitemap
+└── Core Web Vitals
+```
+
+در این مدل، مقاله‌ها باید به یکدیگر لینک داشته باشند و یک موضوع را از چند زاویه پوشش دهند.
+
+---
+
+## Pillar Page و Supporting Articles
+
+یک ساختار قوی می‌تواند شامل یک مقاله جامع و چند مقاله تخصصی‌تر باشد.
+
+برای مثال:
+
+```text
+Pillar:
+Next.js Technical SEO Guide
+
+Supporting Articles:
+├── Metadata API in Next.js
+├── Structured Data in Next.js
+├── Sitemap and Robots.txt
+├── Rendering Strategy for SEO
+└── Core Web Vitals in Next.js
+```
+
+مقاله اصلی overview می‌دهد و مقاله‌های فرعی هر موضوع را عمیق‌تر بررسی می‌کنند.
+
+بعد همه این صفحات باید با internal link به هم متصل شوند.
+
+---
+
+## Internal Linking بین Blog و Case Study
+
+برای یک وب‌سایت شخصی فنی، مقاله نباید فقط به مقاله دیگری لینک دهد.
+
+اگر در مقاله درباره یک تصمیم معماری صحبت می‌کنیم و همان تصمیم در یک پروژه واقعی اجرا شده، بهتر است به Case Study مربوطه لینک بدهیم.
+
+مثلاً:
+
+```md
+در [Case Study پروژه Razy](/case-studies/razy) درباره تصمیم‌های معماری، مرز Server و Client Components و طراحی جریان داده توضیح داده‌ام.
+```
+
+این کار دو مزیت دارد:
+
+```text
+مقاله
+→ expertise را توضیح می‌دهد
+
+Case Study
+→ همان expertise را اثبات می‌کند
+```
+
+این ترکیب برای Personal Brand بسیار قوی‌تر از یک مجموعه مقاله مستقل است.
+
+---
+
+## لینک به صفحه About
+
+مقاله‌های تخصصی باید به یک نویسنده مشخص متصل باشند.
+
+در بخش مناسب مقاله می‌توان به صفحه About لینک داد:
+
+```md
+درباره [Masoumeh Ashrafi](/about) و زمینه کاری من در Frontend Engineering، معماری و پژوهش بیشتر بخوانید.
+```
+
+هدف این نیست که در هر پاراگراف نام نویسنده تکرار شود.
+
+یک یا چند لینک منطقی کافی است.
+
+---
+
+## از Internal Link بیش از حد استفاده نکنید
+
+Internal Linking نباید به keyword stuffing تبدیل شود.
+
+بد:
+
+```text
+Next.js SEO
+Next.js SEO tutorial
+Best Next.js SEO
+Next.js technical SEO
+SEO for Next.js
+```
+
+اگر همه این عبارت‌ها به یک صفحه لینک شوند، متن مصنوعی می‌شود.
+
+بهتر است لینک‌ها زمانی اضافه شوند که واقعاً برای ادامه مسیر کاربر مفید هستند.
+
+---
+
+## معماری محتوای پیشنهادی این سایت
+
+برای این وب‌سایت، محتوا می‌تواند حول این pillarها ساخته شود:
+
+```text
+Frontend Architecture
+Web Performance
+Technical SEO
+Accessibility
+RTL / i18n
+```
+
+هر pillar چند مقاله تخصصی خواهد داشت و مقاله‌ها باید در سه جهت لینک شوند:
+
+```text
+Article → Related Article
+Article → Case Study
+Article → About / Services / Research
+```
+
+این ساختار باعث می‌شود بلاگ فقط مجموعه‌ای از نوشته‌ها نباشد؛ بلکه تبدیل به یک knowledge graph کوچک و هدفمند شود.
+
+---
+
+## اصل نهایی
+
+هر مقاله قبل از انتشار باید حداقل این سؤال‌ها را پاسخ دهد:
+
+```text
+به کدام مقاله مرتبط لینک می‌دهد؟
+کدام Case Study را تقویت می‌کند؟
+کدام صفحه اصلی سایت از آن لینک می‌گیرد؟
+کاربر بعد از خواندن این مقاله باید کجا برود؟
+```
+
+Internal Linking زمانی بیشترین ارزش را دارد که بخشی از معماری محتوا باشد، نه یک کار SEO در انتهای پروژه.
+
+## بخش ۸ — Checklist نهایی Technical SEO در Next.js
+
+## ۸. قبل از انتشار هر صفحه چه چیزهایی را بررسی کنیم؟
+
+Technical SEO زمانی مؤثر است که به بخشی از فرآیند توسعه تبدیل شود، نه یک بررسی اضطراری بعد از انتشار.
+
+برای هر صفحه مهم، قبل از deploy این موارد را بررسی می‌کنم.
+
+### Metadata
+
+- [ ] صفحه `title` واضح و توصیفی دارد.
+- [ ] `description` خلاصه واقعی محتوای همان صفحه است.
+- [ ] title و description بین صفحات مختلف به‌صورت غیرضروری تکرار نشده‌اند.
+- [ ] برای صفحات dynamic از `generateMetadata` استفاده شده است.
+- [ ] Open Graph metadata برای shareability تنظیم شده است.
+
+Google ممکن است برای snippet از meta description استفاده کند، اگر آن را مناسب‌تر از متن صفحه تشخیص دهد؛ بنابراین description باید خلاصه‌ای واقعی و مفید از محتوای صفحه باشد.
+
+---
+
+### Canonical
+
+- [ ] هر صفحه canonical مشخص دارد.
+- [ ] canonical به URL اصلی همان محتوا اشاره می‌کند.
+- [ ] canonical با sitemap هماهنگ است.
+- [ ] internal links به نسخه canonical URL اشاره می‌کنند.
+- [ ] نسخه‌های `www` و non-`www` بدون دلیل با هم ترکیب نشده‌اند.
+
+---
+
+### Crawling و Indexing
+
+- [ ] صفحه مهم به‌صورت ناخواسته `noindex` نشده است.
+- [ ] `robots.txt` مسیر موردنیاز crawler را block نمی‌کند.
+- [ ] URL صفحه در sitemap قرار دارد.
+- [ ] لینک داخلی crawlable به صفحه وجود دارد.
+- [ ] صفحه با status code صحیح پاسخ می‌دهد.
+
+وجود URL در sitemap به‌تنهایی تضمین نمی‌کند که صفحه index شود؛ محتوا باید قابل crawl، indexable و ارزشمند باشد.
+
+---
+
+### Structured Data
+
+برای مقالات:
+
+- [ ] `Article` JSON-LD وجود دارد.
+- [ ] `headline` با عنوان واقعی صفحه هماهنگ است.
+- [ ] `description` صحیح است.
+- [ ] `datePublished` واقعی است.
+- [ ] `dateModified` فقط هنگام به‌روزرسانی واقعی محتوا تغییر می‌کند.
+- [ ] author مشخص و قابل‌شناسایی است.
+- [ ] URL نویسنده به صفحه معتبر او اشاره می‌کند.
+- [ ] Structured Data با محتوای قابل مشاهده صفحه تناقض ندارد.
+
+Structured Data به موتور جست‌وجو برای فهم بهتر محتوا کمک می‌کند، اما جایگزین محتوای باکیفیت یا معماری صحیح سایت نیست.
+
+---
+
+### Content Structure
+
+- [ ] فقط یک `h1` اصلی و واضح وجود دارد.
+- [ ] headingها سلسله‌مراتب منطقی دارند.
+- [ ] مقاله مستقیماً به سؤال اصلی کاربر پاسخ می‌دهد.
+- [ ] مثال‌ها و کدها واقعاً به موضوع مقاله مرتبط هستند.
+- [ ] محتوا صرفاً برای اضافه کردن keyword طولانی نشده است.
+- [ ] در صورت نیاز، منابع معتبر و رسمی معرفی شده‌اند.
+
+---
+
+### Internal Linking
+
+- [ ] مقاله حداقل به یک محتوای مرتبط لینک می‌دهد.
+- [ ] در صورت وجود، به یک Case Study مرتبط لینک شده است.
+- [ ] anchor text توصیفی است.
+- [ ] لینک شکسته وجود ندارد.
+- [ ] کاربر بعد از پایان مقاله مسیر مشخصی برای ادامه مطالعه دارد.
+
+---
+
+### Rendering
+
+- [ ] محتوای اصلی بدون وابستگی غیرضروری به Client JavaScript قابل ارائه است.
+- [ ] Server Componentها بدون دلیل به Client Component تبدیل نشده‌اند.
+- [ ] Client boundaryها محدود و هدفمند هستند.
+- [ ] محتوای SEO-critical در ساختار اصلی صفحه وجود دارد.
+
+---
+
+### Performance
+
+اهداف اولیه Core Web Vitals:
+
+```text
+LCP ≤ 2.5s
+INP ≤ 200ms
+CLS ≤ 0.1
+```
+
+و بررسی:
+
+- [ ] تصویر Hero بیش از حد بزرگ نیست.
+- [ ] تصاویر ابعاد مشخص دارند.
+- [ ] JavaScript غیرضروری کاهش یافته است.
+- [ ] third-party scriptها justification مشخص دارند.
+- [ ] فونت‌ها کنترل‌شده بارگذاری می‌شوند.
+- [ ] layout shift قابل توجه وجود ندارد.
+
+Core Web Vitals تجربه واقعی کاربران در loading، responsiveness و visual stability را اندازه‌گیری می‌کنند و باید در کنار سایر جنبه‌های تجربه صفحه دیده شوند.
+
+---
+
+### Validation
+
+قبل از انتشار یا پس از deploy:
+
+- [ ] Production page را باز کنید.
+- [ ] HTML نهایی را بررسی کنید.
+- [ ] canonical را بررسی کنید.
+- [ ] sitemap را بررسی کنید.
+- [ ] robots.txt را بررسی کنید.
+- [ ] Structured Data را validate کنید.
+- [ ] صفحه را در Google Search Console بررسی کنید.
+- [ ] مشکلات Core Web Vitals را در صورت وجود دنبال کنید.
+
+---
+
+## جمع‌بندی
+
+SEO در Next.js یک feature مجزا نیست که در پایان پروژه به application اضافه شود.
+
+یک صفحه search-ready نتیجه چند تصمیم هماهنگ است:
+
+```text
+Content Architecture
+        ↓
+Rendering Strategy
+        ↓
+Metadata
+        ↓
+Canonical
+        ↓
+Structured Data
+        ↓
+Internal Linking
+        ↓
+Performance
+        ↓
+Monitoring
+```
+
+اگر هرکدام از این لایه‌ها بدون توجه به بقیه طراحی شوند، نتیجه نهایی ضعیف‌تر خواهد بود.
+
+برای من، Technical SEO بخشی از **Frontend Architecture** است.
+
+همان‌طور که درباره component boundaries، rendering و performance تصمیم معماری می‌گیریم، discoverability نیز باید از ابتدای طراحی سیستم در نظر گرفته شود.
+
+این نگاه کمک می‌کند سایتی بسازیم که فقط از نظر فنی اجرا نمی‌شود، بلکه:
+
+- قابل crawl است،
+- قابل فهم است،
+- سریع است،
+- accessible است،
+- و امکان رشد محتوایی در طول زمان دارد.

@@ -1,4 +1,5 @@
 import './globals.css';
+
 import { Footer } from '@/components/layout/Footer';
 import Header from '@/components/layout/Header';
 import { Inter } from 'next/font/google';
@@ -33,11 +34,12 @@ const jsonLd = {
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.masoumeh-ashrafi.ir'),
   title: {
-    default: `${siteConfig.name} | Frontend Engineer`,
-    template: `%s | ${siteConfig.name}`,
+    default: `${siteConfig.name} | Frontend Engineer & Architecture Researcher`,
+template: `%s | ${siteConfig.name}`,
   },
   description:
-    'Frontend Engineer specializing in React, Next.js, TypeScript, performance-focused UI, accessible interfaces, and SEO-ready web applications.',
+  'Frontend Engineer and Architecture PhD candidate specializing in React, Next.js, TypeScript, performance-focused UI, accessible interfaces, and SEO-ready web applications at the intersection of architecture and software.',
+
   applicationName: siteConfig.name,
   authors: [{ name: siteConfig.name, url: siteConfig.url }],
   creator: siteConfig.name,

@@ -1,22 +1,39 @@
-// next.config.ts
-import type { NextConfig } from "next";
+import type { NextConfig } from 'next'
+import createMDX from '@next/mdx'
+import remarkFrontmatter from 'remark-frontmatter'
+import remarkMdxFrontmatter from 'remark-mdx-frontmatter'
 
+const withMDX = createMDX({
+  options: {
+    remarkPlugins: [
+      remarkFrontmatter,
+      remarkMdxFrontmatter,
+    ],
+  },
+})
 const nextConfig: NextConfig = {
+  pageExtensions: [
+    'js',
+    'jsx',
+    'ts',
+    'tsx',
+    'md',
+    'mdx',
+  ],
+
   reactStrictMode: true,
 
   experimental: {
-    // این تنظیم به توربوپک می‌گوید که لوسید آیکون را به صورت بهینه و بدون خطای رزولوشن ماژول لود کند
     optimizePackageImports: ['lucide-react'],
   },
-  
-  // تنظیمات تصاویر
+
+  turbopack: {},
+
   images: {
-    domains: [],
-    unoptimized: false,
+    remotePatterns: [],
   },
 
-  // هدرهای امنیتی
-  headers: async () => {
+  async headers() {
     return [
       {
         source: '/(.*)',
@@ -29,10 +46,14 @@ const nextConfig: NextConfig = {
             key: 'X-Frame-Options',
             value: 'DENY',
           },
+          {
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin',
+          },
         ],
       },
-    ];
+    ]
   },
-};
+}
 
-export default nextConfig;
+export default withMDX(nextConfig)
