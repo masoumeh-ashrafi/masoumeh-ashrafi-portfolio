@@ -3,7 +3,14 @@ import { projects } from '@/data/projects'
 import { siteConfig } from '@/config/site'
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const staticRoutes = ['', '/about', '/projects', '/case-studies', '/contact']
+  const staticRoutes = [
+    '',
+    '/about',
+    '/projects',
+    '/case-studies',
+    '/contact',
+    '/blog',
+  ]
 
   const staticUrls = staticRoutes.map((route) => ({
     url: `${siteConfig.url}${route}`,
@@ -21,5 +28,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
     }))
 
-  return [...staticUrls, ...caseStudyUrls]
+  const blogUrls = [
+    '/blog/nextjs-seo',
+    '/blog/nextjs-performance',
+  ].map((route) => ({
+    url: `${siteConfig.url}${route}`,
+    lastModified: new Date(),
+    changeFrequency: 'monthly' as const,
+    priority: 0.8,
+  }))
+
+  return [
+    ...staticUrls,
+    ...caseStudyUrls,
+    ...blogUrls,
+  ]
 }
