@@ -57,6 +57,9 @@ template: `%s | ${siteConfig.name}`,
     'UI Architecture',
     'Architecture'
   ],
+  other:{
+enamad: "79592966",
+},
   alternates: {
     canonical: '/',
   },
